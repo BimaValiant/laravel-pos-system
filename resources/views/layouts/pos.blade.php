@@ -43,7 +43,19 @@
         }
     </style>
 </head>
-<body class="h-full text-slate-800 antialiased overflow-hidden" x-data="{ sidebarOpen: false }">
+<body class="h-full text-slate-800 antialiased overflow-hidden" 
+      x-data="{ 
+          sidebarOpen: false,
+          isHovered: false,
+          isPinned: localStorage.getItem('resto_sidebar_pinned') === 'true',
+          get isExpanded() {
+              return this.isPinned || this.isHovered || this.sidebarOpen;
+          },
+          togglePin() {
+              this.isPinned = !this.isPinned;
+              localStorage.setItem('resto_sidebar_pinned', this.isPinned);
+          }
+      }">
     <div class="h-screen flex overflow-hidden">
         
         <!-- Backdrop mobile -->
@@ -53,25 +65,55 @@
              class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm lg:hidden transition-opacity">
         </div>
 
-        <!-- SIDEBAR (Modern Clean White SaaS Style) -->
-        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'" 
-               class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 shadow-sm lg:shadow-none">
+        <!-- Spacer desktop agar konten utama rapi saat sidebar mini (w-[72px]) / pinned (w-64) -->
+        <div class="hidden lg:block shrink-0 transition-all duration-300 ease-in-out no-print" 
+             :class="isPinned ? 'w-64' : 'w-[72px]'"></div>
+
+        <!-- SIDEBAR (Auto-Expand Mini Sidebar on Hover) -->
+        <aside @mouseenter="if (!isPinned) isHovered = true"
+               @mouseleave="if (!isPinned) isHovered = false"
+               :class="[
+                   sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+                   isExpanded ? 'w-64 shadow-2xl' : 'w-[72px] shadow-sm',
+                   isPinned ? 'lg:shadow-none' : ''
+               ]" 
+               class="fixed inset-y-0 left-0 z-50 bg-white border-r border-slate-200/90 flex flex-col justify-between transition-all duration-300 ease-in-out no-print overflow-hidden select-none">
             
             <div class="flex flex-col h-full">
                 <!-- Brand Header -->
-                <div class="h-16 px-6 border-b border-slate-100 flex items-center justify-between">
-                    <a href="{{ route('pos.index') }}" class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/25">
-                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                            </svg>
+                <div class="h-16 px-2.5 border-b border-slate-100 flex items-center justify-between shrink-0 overflow-hidden">
+                    <a href="{{ route('pos.index') }}" class="flex items-center gap-2.5 min-w-0">
+                        <!-- Logo Box (fixed 52px slot so it centers exactly at 36px) -->
+                        <div class="w-[52px] h-11 shrink-0 flex items-center justify-center">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/25"
+                                 title="Pavillon Noir POS">
+                                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                                </svg>
+                            </div>
                         </div>
-                        <div>
-                            <span class="text-lg font-bold text-slate-900 tracking-tight leading-none block">Pavillon Noir</span>
-                            <span class="text-[11px] font-semibold text-blue-600 tracking-wide uppercase">POS & Resto</span>
+
+                        <!-- Brand Text -->
+                        <div class="overflow-hidden whitespace-nowrap transition-all duration-300 min-w-0"
+                             :class="isExpanded ? 'opacity-100 max-w-[140px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'">
+                            <span class="text-base font-bold text-slate-900 tracking-tight leading-none block truncate">Pavillon Noir</span>
+                            <span class="text-[10px] font-semibold text-blue-600 tracking-wide uppercase">POS & Resto</span>
                         </div>
                     </a>
-                    <button @click="sidebarOpen = false" class="lg:hidden text-slate-400 hover:text-slate-600 p-1">
+
+                    <!-- Tombol Kunci/Pin Sidebar (Desktop) -->
+                    <button type="button" 
+                            @click="togglePin()" 
+                            class="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all duration-200 shrink-0 mr-1"
+                            :class="isExpanded ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none hidden'"
+                            :title="isPinned ? 'Buka Kunci (Kembali ke Auto-Expand on Hover)' : 'Kunci Sidebar (Tetap Terbuka)'">
+                        <svg class="w-4 h-4 transition-transform duration-200" :class="isPinned ? 'text-blue-600 rotate-45' : 'text-slate-400'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                        </svg>
+                    </button>
+
+                    <!-- Tombol Tutup Mobile -->
+                    <button @click="sidebarOpen = false" class="lg:hidden text-slate-400 hover:text-slate-600 p-1 mr-1">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -79,69 +121,117 @@
                 </div>
 
                 <!-- Navigation List -->
-                <div class="flex-1 px-4 py-5 space-y-6 overflow-y-auto">
+                <div class="flex-1 px-2.5 py-4 space-y-5 overflow-y-auto overflow-x-hidden">
                     <div>
-                        <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">MAIN</p>
+                        <!-- Label Kategori Menu (MAIN) -->
+                        <div class="overflow-hidden transition-all duration-300"
+                             :class="isExpanded ? 'opacity-100 max-w-xs mb-2 px-3' : 'opacity-0 max-w-0 mb-0 h-0 px-0'">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap">MAIN</p>
+                        </div>
+
                         <nav class="space-y-1.5">
                             <!-- Dashboard -->
                             <a href="{{ route('dashboard') }}" 
-                               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 {{ request()->routeIs('dashboard') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50' }}">
-                                <svg class="w-5 h-5 {{ request()->routeIs('dashboard') ? 'text-white' : 'text-slate-400 group-hover:text-blue-600' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                                </svg>
-                                <span>Dashboard</span>
+                               title="Dashboard"
+                               class="group relative flex items-center h-11 w-full rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('dashboard') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-100/80' }}">
+                                <div class="w-[52px] h-11 shrink-0 flex items-center justify-center">
+                                    <svg class="w-5 h-5 {{ request()->routeIs('dashboard') ? 'text-white' : 'text-slate-400 group-hover:text-blue-600 transition-colors' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                                    </svg>
+                                </div>
+                                <span class="overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 pr-3"
+                                      :class="isExpanded ? 'opacity-100 max-w-[170px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'">
+                                    Dashboard
+                                </span>
                             </a>
 
                             <!-- Kasir (POS) -->
                             <a href="{{ route('pos.index') }}" 
-                               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 {{ request()->routeIs('pos.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50' }}">
-                                <svg class="w-5 h-5 {{ request()->routeIs('pos.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                </svg>
-                                <span>Kasir (POS)</span>
+                               title="Kasir (POS)"
+                               class="group relative flex items-center h-11 w-full rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('pos.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-100/80' }}">
+                                <div class="w-[52px] h-11 shrink-0 flex items-center justify-center">
+                                    <svg class="w-5 h-5 {{ request()->routeIs('pos.*') ? 'text-white' : 'text-slate-400 group-hover:text-blue-600 transition-colors' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                    </svg>
+                                </div>
+                                <span class="overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 pr-3"
+                                      :class="isExpanded ? 'opacity-100 max-w-[170px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'">
+                                    Kasir (POS)
+                                </span>
                             </a>
 
                             <!-- Produk & Kategori -->
                             <a href="{{ route('products.index') }}" 
-                               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 {{ request()->routeIs('products.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50' }}">
-                                <svg class="w-5 h-5 {{ request()->routeIs('products.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                                </svg>
-                                <span>Produk & Kategori</span>
+                               title="Produk & Kategori"
+                               class="group relative flex items-center h-11 w-full rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('products.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-100/80' }}">
+                                <div class="w-[52px] h-11 shrink-0 flex items-center justify-center">
+                                    <svg class="w-5 h-5 {{ request()->routeIs('products.*') ? 'text-white' : 'text-slate-400 group-hover:text-blue-600 transition-colors' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                    </svg>
+                                </div>
+                                <span class="overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 pr-3"
+                                      :class="isExpanded ? 'opacity-100 max-w-[170px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'">
+                                    Produk & Kategori
+                                </span>
                             </a>
 
                             <!-- Riwayat Transaksi -->
                             <a href="{{ route('transactions.index') }}" 
-                               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 {{ request()->routeIs('transactions.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50' }}">
-                                <svg class="w-5 h-5 {{ request()->routeIs('transactions.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-                                </svg>
-                                <span>Riwayat Transaksi</span>
+                               title="Riwayat Transaksi"
+                               class="group relative flex items-center h-11 w-full rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('transactions.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-100/80' }}">
+                                <div class="w-[52px] h-11 shrink-0 flex items-center justify-center">
+                                    <svg class="w-5 h-5 {{ request()->routeIs('transactions.*') ? 'text-white' : 'text-slate-400 group-hover:text-blue-600 transition-colors' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                                    </svg>
+                                </div>
+                                <span class="overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 pr-3"
+                                      :class="isExpanded ? 'opacity-100 max-w-[170px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'">
+                                    Riwayat Transaksi
+                                </span>
                             </a>
                         </nav>
                     </div>
                 </div>
 
-                <!-- User Profile & Logout Bottom Card -->
-                <div class="p-4 border-t border-slate-100 bg-slate-50/60">
-                    <div class="flex items-center gap-3 mb-3">
-                        <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm border-2 border-white shadow-sm">
-                            {{ strtoupper(substr(Auth::user()->name ?? 'K', 0, 1)) }}
+                <!-- User Profile & Logout Bottom Section -->
+                <div class="p-2.5 border-t border-slate-100 bg-slate-50/70 overflow-hidden shrink-0 space-y-2">
+                    <!-- User Info Item -->
+                    <div class="flex items-center w-full h-11 rounded-xl">
+                        <!-- Avatar Box (fixed 52px slot so it centers exactly at 36px) -->
+                        <div class="w-[52px] h-11 shrink-0 flex items-center justify-center">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm border-2 border-white shadow-sm"
+                                 title="{{ Auth::user()->name ?? 'Kasir' }} (Online)">
+                                {{ strtoupper(substr(Auth::user()->name ?? 'K', 0, 1)) }}
+                            </div>
                         </div>
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-bold text-slate-900 truncate">{{ Auth::user()->name ?? 'Kasir' }}</p>
-                            <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600">
+
+                        <!-- Name & Status -->
+                        <div class="overflow-hidden whitespace-nowrap transition-all duration-300 min-w-0 pr-2"
+                             :class="isExpanded ? 'opacity-100 max-w-[170px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'">
+                            <p class="text-sm font-bold text-slate-900 truncate leading-tight">{{ Auth::user()->name ?? 'Kasir' }}</p>
+                            <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 mt-0.5">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online
                             </span>
                         </div>
                     </div>
-                    <form method="POST" action="{{ route('logout') }}">
+
+                    <!-- Logout Button -->
+                    <form method="POST" action="{{ route('logout') }}" class="w-full">
                         @csrf
-                        <button type="submit" class="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors border border-rose-200/60">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                            </svg>
-                            <span>Keluar Aplikasi</span>
+                        <button type="submit" 
+                                title="Keluar Aplikasi"
+                                class="group flex items-center h-10 w-full rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-all duration-200 border border-rose-200/70 bg-white shadow-2xs">
+                            <!-- Icon Box (fixed 52px slot so it centers exactly at 36px) -->
+                            <div class="w-[52px] h-10 shrink-0 flex items-center justify-center">
+                                <svg class="w-4 h-4 text-rose-600 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                </svg>
+                            </div>
+                            <!-- Logout Text -->
+                            <span class="overflow-hidden whitespace-nowrap font-bold text-xs transition-all duration-300 pr-3"
+                                  :class="isExpanded ? 'opacity-100 max-w-[170px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'">
+                                Keluar Aplikasi
+                            </span>
                         </button>
                     </form>
                 </div>
