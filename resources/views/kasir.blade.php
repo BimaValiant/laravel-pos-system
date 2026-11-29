@@ -1,5 +1,8 @@
-﻿@extends('layouts.pos', ['title' => 'Kasir POS Pavillon Noir'])
+@extends('layouts.pos', ['title' => 'Kasir POS Pavillon Noir'])
 @section('content')
+@php
+    $formatPercent = fn ($value): string => rtrim(rtrim(number_format((float) $value, 2, ',', '.'), '0'), ',.');
+@endphp
 <div x-data="posApp()" class="space-y-5 max-w-[1700px] mx-auto">
         <!-- SUBHEADER: RECENT ORDERS TICKER (Matching Image 3) -->
     <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
@@ -16,10 +19,20 @@
         <div class="flex items-center gap-3 overflow-x-auto pb-1">
             @forelse($recentOrders as $ro)
                 <div class="min-w-[210px] p-3 rounded-xl bg-slate-50 border border-slate-200/70 shrink-0 hover:bg-blue-50/50 transition">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-1">
                         <span class="text-xs font-extrabold text-slate-900 truncate">#{{ substr($ro->invoice_number, -6) }}</span>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">                            {{ $ro->order_type ?? 'Dine In' }}
-                        </span>
+                        <div class="flex items-center gap-1 shrink-0">
+                            @if(($ro->status_dapur ?? 'menunggu') === 'dimasak')
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-100 text-blue-700">Dimasak</span>
+                            @elseif(($ro->status_dapur ?? 'menunggu') === 'siap_saji')
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-700">Siap Saji</span>
+                            @else
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-700">Menunggu</span>
+                            @endif
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-200/70 text-slate-700">
+                                {{ $ro->order_type ?? 'Dine In' }}
+                            </span>
+                        </div>
                     </div>
                     <p class="text-[11px] text-slate-500 truncate mt-0.5">{{ $ro->customer_name ?? 'Tamu' }}</p>
                     <div class="mt-2 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
@@ -246,9 +259,9 @@
                         </span>
                         <span x-text="'- ' + formatRupiah(discountAmount)"></span>
                     </div>
-                    <!-- Pajak 10% -->
+                    <!-- Pajak sesuai pengaturan toko -->
                     <div class="flex justify-between text-slate-600">
-                        <span>Pajak Restoran (10%)</span>
+                        <span>Pajak Restoran ({{ $formatPercent($settings['tax_percent']) }}%)</span>
                         <span class="font-bold text-slate-800" x-text="formatRupiah(taxAmount)"></span>
                     </div>
                     <!-- Total Tagihan -->
@@ -256,37 +269,267 @@
                         <span class="text-sm font-extrabold text-slate-900">Total Tagihan</span>
                         <span class="text-xl font-extrabold text-blue-600" x-text="formatRupiah(totalAmount)"></span>
                     </div>
-                    <!-- Input Nominal Pembayaran -->
-                    <div class="pt-3">
+
+                    <!-- PILIHAN 3 TAB METODE PEMBAYARAN (Tunai, QRIS, Debit/Transfer) -->
+                    <div class="pt-2">
+                        <label class="text-[11px] font-bold text-slate-700 uppercase block mb-1.5">Metode Pembayaran</label>
+                        <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-200/60 rounded-xl text-xs">
+                            <button type="button" 
+                                    @click="selectPaymentMethod('Tunai')"
+                                    :class="paymentMethod === 'Tunai' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900 font-medium'"
+                                    class="py-2 px-1 rounded-lg text-center transition flex flex-col items-center justify-center gap-1">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
+                                <span class="text-[11px]">Tunai</span>
+                            </button>
+
+                            <button type="button" 
+                                    @click="selectPaymentMethod('QRIS')"
+                                    :class="paymentMethod === 'QRIS' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900 font-medium'"
+                                    class="py-2 px-1 rounded-lg text-center transition flex flex-col items-center justify-center gap-1">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                                </svg>
+                                <span class="text-[11px]">QRIS</span>
+                            </button>
+
+                            <button type="button" 
+                                    @click="selectPaymentMethod('Debit/Transfer')"
+                                    :class="paymentMethod === 'Debit/Transfer' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900 font-medium'"
+                                    class="py-2 px-1 rounded-lg text-center transition flex flex-col items-center justify-center gap-1">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                                </svg>
+                                <span class="text-[11px]">Debit/Transfer</span>
+                            </button>
+                        </div>
+
+                        @if($midtransConfigured)
+                            <div class="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="text-[10px] font-bold uppercase tracking-wide text-slate-600">Mode Pembayaran</p>
+                                    <span x-show="switchingMode" x-cloak class="text-[10px] font-bold text-blue-600">Mengubah...</span>
+                                </div>
+                                <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+                                    <button type="button" @click="switchPaymentMode('midtrans')" :disabled="switchingMode"
+                                            :class="midtransEnabled ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'"
+                                            class="rounded-lg px-2 py-1.5 text-[10px] font-bold transition disabled:opacity-50">
+                                        Midtrans Otomatis
+                                    </button>
+                                    <button type="button" @click="switchPaymentMode('manual')" :disabled="switchingMode"
+                                            :class="!midtransEnabled ? 'bg-amber-500 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'"
+                                            class="rounded-lg px-2 py-1.5 text-[10px] font-bold transition disabled:opacity-50">
+                                        Manual (Fallback)
+                                    </button>
+                                </div>
+                                <p x-show="modeMessage" x-cloak x-text="modeMessage" class="mt-1.5 text-[10px] font-semibold text-slate-600"></p>
+                                <p x-show="!midtransEnabled" x-cloak class="mt-1.5 text-[10px] leading-relaxed text-amber-700">
+                                    Sedang mode manual: QRIS memakai QRIS toko dan transfer memakai rekening toko. Cocok bila Midtrans sedang eror.
+                                </p>
+                            </div>
+                        @else
+                            <div class="mt-2 p-2 rounded-lg bg-slate-100 border border-slate-200 text-[10px] text-slate-500 leading-relaxed">
+                                Mode manual: QRIS &amp; transfer belum terhubung ke Midtrans.
+                                Isi <span class="font-mono font-bold">MIDTRANS_CLIENT_KEY</span> dan
+                                <span class="font-mono font-bold">MIDTRANS_SERVER_KEY</span> di
+                                <span class="font-mono">.env</span> untuk verifikasi pembayaran otomatis.
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- KONTEN METODE: TUNAI -->
+                    <div x-show="paymentMethod === 'Tunai'" class="space-y-2 pt-1">
                         <div class="flex justify-between items-center mb-1">
                             <label class="text-[11px] font-bold text-slate-700 uppercase">Uang Diterima (Rp)</label>
                             <span class="text-[10px] text-slate-400">Pilih cepat / ketik:</span>
                         </div>
-                                                <!-- Quick Cash Pills -->
+                        <!-- Quick Cash Pills -->
                         <div class="flex items-center gap-1.5 mb-2 overflow-x-auto pb-1">
-                            <button @click="paidAmount = totalAmount" class="px-2 py-1 rounded bg-white border border-slate-200 hover:border-blue-500 text-[10px] font-bold text-slate-700 shrink-0">                                Uang Pas
+                            <button @click="paidAmount = totalAmount" class="px-2 py-1 rounded bg-white border border-slate-200 hover:border-blue-500 text-[10px] font-bold text-slate-700 shrink-0">
+                                Uang Pas
                             </button>
-                            <button @click="paidAmount = 50000" class="px-2 py-1 rounded bg-white border border-slate-200 hover:border-blue-500 text-[10px] font-bold text-slate-700 shrink-0">                                50.000
+                            <button @click="paidAmount = 50000" class="px-2 py-1 rounded bg-white border border-slate-200 hover:border-blue-500 text-[10px] font-bold text-slate-700 shrink-0">
+                                50.000
                             </button>
-                            <button @click="paidAmount = 100000" class="px-2 py-1 rounded bg-white border border-slate-200 hover:border-blue-500 text-[10px] font-bold text-slate-700 shrink-0">                                100.000
+                            <button @click="paidAmount = 100000" class="px-2 py-1 rounded bg-white border border-slate-200 hover:border-blue-500 text-[10px] font-bold text-slate-700 shrink-0">
+                                100.000
                             </button>
-                            <button @click="paidAmount = 200000" class="px-2 py-1 rounded bg-white border border-slate-200 hover:border-blue-500 text-[10px] font-bold text-slate-700 shrink-0">                                200.000
+                            <button @click="paidAmount = 200000" class="px-2 py-1 rounded bg-white border border-slate-200 hover:border-blue-500 text-[10px] font-bold text-slate-700 shrink-0">
+                                200.000
                             </button>
                         </div>
-                        <input type="number"                                x-model.number="paidAmount"                                min="0"                                placeholder="Masukkan nominal bayar..."                                class="w-full px-3 py-2 text-sm font-bold rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-blue-500">
+                        <input type="number"
+                               x-model.number="paidAmount"
+                               min="0"
+                               placeholder="Masukkan nominal bayar..."
+                               class="w-full px-3 py-2 text-sm font-bold rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-blue-500">
+                        <!-- Kembalian Live -->
+                        <div class="pt-1 flex justify-between items-center text-xs font-bold">
+                            <span class="text-slate-600">Kembalian:</span>
+                            <span :class="changeAmount < 0 ? 'text-rose-600' : 'text-slate-900'"
+                                  class="text-sm font-extrabold"
+                                  x-text="changeAmount < 0 ? 'Kurang ' + formatRupiah(Math.abs(changeAmount)) : formatRupiah(changeAmount)"></span>
+                        </div>
                     </div>
-                    <!-- Kembalian Live -->
-                    <div class="pt-1 flex justify-between items-center text-xs font-bold">
-                        <span class="text-slate-600">Kembalian:</span>
-                        <span :class="changeAmount < 0 ? 'text-rose-600' : 'text-slate-900'"                               class="text-sm font-extrabold"                               x-text="changeAmount < 0 ? 'Kurang ' + formatRupiah(Math.abs(changeAmount)) : formatRupiah(changeAmount)"></span>
+
+                    <!-- KONTEN METODE: QRIS -->
+                    <div x-show="paymentMethod === 'QRIS'" x-cloak class="pt-1 space-y-2.5">
+                        <div x-show="midtransEnabled" x-cloak class="space-y-2.5">
+                            <div class="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-2 text-xs">
+                                <div class="flex items-center justify-between pb-1 border-b border-slate-100">
+                                    <span class="font-bold text-slate-800">QRIS Dinamis (Midtrans)</span>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Otomatis</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 leading-relaxed">
+                                    Klik tombol bayar. Halaman Midtrans akan menampilkan QRIS yang
+                                    harus dipindai pelanggan. Status lunas dicek otomatis oleh sistem.
+                                </p>
+                                <div class="pt-1 text-center border-t border-slate-100">
+                                    <p class="text-[11px] text-slate-500">Nominal QRIS:</p>
+                                    <p class="text-base font-extrabold text-blue-600" x-text="formatRupiah(totalAmount)"></p>
+                                </div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200/60 text-emerald-800 text-[11px] font-medium">
+                                Pembayaran diverifikasi langsung ke Midtrans sebelum transaksi disimpan.
+                            </div>
+                        </div>
+
+                        <div x-show="!midtransEnabled" x-cloak class="space-y-2.5">
+                            @if($qrisIsDummy)
+                                <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium leading-relaxed">
+                                    <span class="font-bold">QRIS toko belum diunggah.</span>
+                                    Gambar yang tampil masih contoh. Unggah QRIS asli lewat menu
+                                    <span class="font-bold">Profil</span> atau tombol
+                                    <span class="font-bold">Ganti QRIS</span> sebelum menerima pembayaran QRIS.
+                                </div>
+                            @endif
+
+                            <div class="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs text-center space-y-2">
+                                <div class="flex items-center justify-between text-xs pb-1 border-b border-slate-100">
+                                    <span class="font-bold text-slate-800">Scan QRIS Toko</span>
+                                    <button type="button" 
+                                            @click="showQrisModal = true"
+                                            class="text-[11px] font-bold text-blue-600 hover:underline flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                        </svg>
+                                        <span>Ganti QRIS</span>
+                                    </button>
+                                </div>
+                                
+                                <!-- QRIS Image with fallback -->
+                                <div class="p-2 bg-slate-50 rounded-xl border border-dashed border-slate-200 inline-block mx-auto">
+                                    <img :src="qrisImageUrl" 
+                                         alt="QRIS Toko Pavillon Noir" 
+                                         class="w-40 h-40 object-contain mx-auto rounded-lg bg-white"
+                                         onerror="this.onerror=null;this.src='{{ asset('images/qris_dummy.png') }}'">
+                                </div>
+
+                                <div class="pt-1">
+                                    <p class="text-[11px] text-slate-500">Nominal bayar (Uang Pas):</p>
+                                    <p class="text-base font-extrabold text-blue-600" x-text="formatRupiah(totalAmount)"></p>
+                                </div>
+                            </div>
+
+                            <div class="p-2 rounded-lg bg-blue-50 border border-blue-200/60 text-blue-800 text-[11px] font-medium flex items-center justify-between">
+                                <span>Status: Uang Pas (Kembalian Rp0)</span>
+                                <span class="font-bold text-blue-700" x-text="formatRupiah(totalAmount)"></span>
+                            </div>
+                        </div>
                     </div>
+
+                    <!-- KONTEN METODE: DEBIT / TRANSFER -->
+                    <div x-show="paymentMethod === 'Debit/Transfer'" x-cloak class="pt-1 space-y-2.5">
+                        <div x-show="midtransEnabled" x-cloak class="space-y-2.5">
+                            <div class="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-2 text-xs">
+                                <div class="flex items-center justify-between pb-1 border-b border-slate-100">
+                                    <span class="font-bold text-slate-800">Virtual Account / Transfer</span>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Otomatis</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 leading-relaxed">
+                                    Nomor Virtual Account dibuat otomatis oleh Midtrans untuk setiap
+                                    transaksi (BCA, BNI, BRI, Permata, dan bank lain). Pelanggan
+                                    membayar sesuai nomor VA yang muncul.
+                                </p>
+                                <div class="pt-1 text-center border-t border-slate-100">
+                                    <p class="text-[11px] text-slate-500">Nominal transfer:</p>
+                                    <p class="text-base font-extrabold text-blue-600" x-text="formatRupiah(totalAmount)"></p>
+                                </div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200/60 text-emerald-800 text-[11px] font-medium">
+                                Transaksi disimpan setelah Midtrans mengonfirmasi dana masuk.
+                            </div>
+                        </div>
+
+                        <div x-show="!midtransEnabled" x-cloak class="space-y-2.5">
+                            <div class="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-2 text-xs">
+                                <div class="flex items-center justify-between pb-1 border-b border-slate-100">
+                                    <span class="font-bold text-slate-800">Nomor Rekening Toko</span>
+                                    <span class="text-[10px] text-slate-400">EDC / M-Banking</span>
+                                </div>
+
+                                <div class="space-y-1.5 pt-0.5">
+                                    <div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between">
+                                        <div>
+                                            <p class="font-bold text-slate-800 text-xs">BCA - {{ config('pos.bank.bca_number') }}</p>
+                                            <p class="text-[10px] text-slate-500">a.n. {{ config('pos.bank.holder') }}</p>
+                                        </div>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-700">BCA</span>
+                                    </div>
+
+                                    <div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between">
+                                        <div>
+                                            <p class="font-bold text-slate-800 text-xs">Mandiri - {{ config('pos.bank.mandiri_number') }}</p>
+                                            <p class="text-[10px] text-slate-500">a.n. {{ config('pos.bank.holder') }}</p>
+                                        </div>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Mandiri</span>
+                                    </div>
+                                </div>
+
+                                <div class="pt-1 text-center border-t border-slate-100">
+                                    <p class="text-[11px] text-slate-500">Nominal transfer (Uang Pas):</p>
+                                    <p class="text-base font-extrabold text-blue-600" x-text="formatRupiah(totalAmount)"></p>
+                                </div>
+                            </div>
+
+                            <div class="p-2 rounded-lg bg-purple-50 border border-purple-200/60 text-purple-800 text-[11px] font-medium flex items-center justify-between">
+                                <span>Status: Uang Pas (Kembalian Rp0)</span>
+                                <span class="font-bold text-purple-700" x-text="formatRupiah(totalAmount)"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Kotak status pembayaran online yang belum lunas -->
+                    <template x-if="midtransPending">
+                        <div class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                <p class="text-xs font-bold text-amber-800">Menunggu Pembayaran</p>
+                            </div>
+                            <p class="text-[11px] text-amber-700 leading-relaxed">
+                                Order <span class="font-mono font-bold" x-text="midtransOrderId"></span>.
+                                Minta pelanggan menyelesaikan pembayaran, lalu cek status.
+                            </p>
+                            <div class="flex items-center gap-2 pt-0.5">
+                                <button type="button" @click="checkMidtransStatus()" :disabled="checkingStatus"
+                                        class="flex-1 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:bg-amber-300 text-white text-[11px] font-bold transition">
+                                    <span x-text="checkingStatus ? 'Mengecek...' : 'Cek Status Pembayaran'"></span>
+                                </button>
+                                <button type="button" @click="resetMidtransPending()" :disabled="checkingStatus"
+                                        class="px-3 py-2 rounded-lg bg-white border border-amber-300 text-amber-800 text-[11px] font-bold hover:bg-amber-100 transition">
+                                    Batalkan
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+
                     <!-- Primary Action Button (Place an Order) - Exact Match Image 3 -->
-                    <button @click="submitOrder()"                             :disabled="cart.length === 0 || paidAmount < totalAmount || loading"                             class="w-full mt-3 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm shadow-lg shadow-blue-500/25 transition flex items-center justify-center gap-2">
+                    <button @click="submitOrder()"                             :disabled="cart.length === 0 || paidAmount < totalAmount || loading || midtransPending"                             class="w-full mt-3 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm shadow-lg shadow-blue-500/25 transition flex items-center justify-center gap-2">
                         <svg x-show="loading" class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                         </svg>
-                        <span x-text="loading ? 'Memproses Transaksi...' : 'Place an Order (Bayar Sekarang)'"></span>
+                        <span x-text="submitButtonLabel"></span>
                     </button>
                 </div>
             </div>
@@ -313,8 +556,8 @@
                 <!-- Struk Header -->
                 <div class="text-center border-b border-dashed border-slate-300 pb-3">
                     <h2 class="text-base font-extrabold text-slate-900 tracking-wider">Pavillon Noir POS</h2>
-                    <p class="text-[11px] text-slate-500 mt-0.5">Jl. Bima Valiant No 67, Ngawi Timur</p>
-                    <p class="text-[11px] text-slate-500">Telp: 085725917879</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">{{ config('pos.store.address') }}</p>
+                    <p class="text-[11px] text-slate-500">Telp: {{ config('pos.store.phone') }}</p>
                 </div>
                 <!-- Info Invoice -->
                 <div class="border-b border-dashed border-slate-300 pb-3 space-y-1 text-[11px]">
@@ -337,6 +580,10 @@
                     <div class="flex justify-between">
                         <span class="text-slate-500">Pelanggan:</span>
                         <span x-text="lastTransaction ? (lastTransaction.customer_name || 'Tamu Umum') : ''"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Metode Bayar:</span>
+                        <span class="font-bold text-slate-800" x-text="lastTransaction ? (lastTransaction.metode_pembayaran || lastTransaction.payment_method || 'Tunai') : paymentMethod"></span>
                     </div>
                     <template x-if="lastTransaction && lastTransaction.notes">
                         <div class="pt-1 text-[11px]">
@@ -372,7 +619,7 @@
                         <span x-text="'- Rp' + Number(lastTransaction ? lastTransaction.discount : 0).toLocaleString('id-ID')"></span>
                     </div>
                     <div class="flex justify-between text-slate-600">
-                        <span>PB1 / Pajak (10%)</span>
+                        <span x-text="'PB1 / Pajak (' + formatPercent(lastTransaction && lastTransaction.tax_percent !== null ? lastTransaction.tax_percent : settings.tax_percent) + '%)'"></span>
                         <span x-text="'Rp' + Number(lastTransaction ? lastTransaction.tax : 0).toLocaleString('id-ID')"></span>
                     </div>
                     <div class="flex justify-between text-sm font-extrabold text-slate-900 pt-1 border-t border-slate-200">
@@ -380,7 +627,7 @@
                         <span x-text="'Rp' + Number(lastTransaction ? lastTransaction.total_amount : 0).toLocaleString('id-ID')"></span>
                     </div>
                     <div class="flex justify-between text-slate-600 pt-1">
-                        <span>Bayar (<span x-text="lastTransaction ? (lastTransaction.payment_method || 'Tunai') : 'Tunai'"></span>)</span>
+                        <span>Bayar (<span x-text="lastTransaction ? (lastTransaction.metode_pembayaran || lastTransaction.payment_method || 'Tunai') : paymentMethod"></span>)</span>
                         <span x-text="'Rp' + Number(lastTransaction ? lastTransaction.paid_amount : 0).toLocaleString('id-ID')"></span>
                     </div>
                     <div class="flex justify-between font-bold text-slate-800">
@@ -406,7 +653,58 @@
                 </button>
             </div>
         </div>
-    </div></div>
+    </div>
+
+    <!-- MODAL UPLOAD QRIS STATIS TOKO -->
+    <div x-show="showQrisModal"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div @click.away="showQrisModal = false"
+             class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-sm text-slate-900">Upload QRIS Toko</h3>
+                <button @click="showQrisModal = false" class="text-slate-400 hover:text-slate-600 font-bold text-base">&times;</button>
+            </div>
+            
+            <form @submit.prevent="uploadQrisFile($event)" class="space-y-4">
+                <div class="text-center">
+                    <div class="w-40 h-40 mx-auto p-2 bg-slate-50 border border-dashed border-slate-300 rounded-xl flex items-center justify-center overflow-hidden mb-2">
+                        <img :src="qrisPreviewUrl || qrisImageUrl" 
+                             alt="QRIS Preview" 
+                             class="max-w-full max-h-full object-contain"
+                             onerror="this.onerror=null;this.src='{{ asset('images/qris_dummy.png') }}'">
+                    </div>
+                    <p class="text-[11px] text-slate-500">Disimpan ke <code>public/images/qris.png</code>. Format: PNG, JPG (Maks 3MB).</p>
+                </div>
+
+                <div>
+                    <input type="file" 
+                           name="qris_image" 
+                           id="qrisFileInput"
+                           accept="image/*"
+                           @change="previewQris($event)"
+                           required
+                           class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+                </div>
+
+                <div class="flex items-center gap-2 pt-2">
+                    <button type="button" @click="showQrisModal = false" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        Batal
+                    </button>
+                    <button type="submit" 
+                            :disabled="uploadingQris"
+                            class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition disabled:opacity-50">
+                        <span x-text="uploadingQris ? 'Mengunggah...' : 'Simpan QRIS'"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@if($midtransConfigured)
+<script src="{{ $midtransSnapScriptUrl }}" data-client-key="{{ $midtransClientKey }}"></script>
+@endif
 
 <script>
 const RESTO_TIMEZONE = @json(config('app.local_timezone', 'Asia/Jakarta'));
@@ -415,6 +713,7 @@ function posApp() {
     return {
         products: @json($products),
         categories: @json($categories),
+        settings: @json($settings),
         search: '',
         selectedCategory: 'all',
         orderType: 'Dine In',
@@ -423,7 +722,20 @@ function posApp() {
         orderNotes: '',
         cart: [],
         paidAmount: 0,
+        paymentMethod: 'Tunai',
+        qrisImageUrl: '{{ asset("images/qris.png") }}?v=' + Date.now(),
+        qrisPreviewUrl: null,
+        showQrisModal: false,
+        uploadingQris: false,
         loading: false,
+        midtransEnabled: @json($midtransEnabled),
+        midtransConfigured: @json($midtransConfigured),
+        paymentMode: @json($paymentMode),
+        switchingMode: false,
+        modeMessage: '',
+        midtransOrderId: null,
+        midtransPending: false,
+        checkingStatus: false,
         showSuccessModal: false,
         lastInvoice: '',
         lastChange: 0,
@@ -446,9 +758,19 @@ function posApp() {
             return this.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
         },
 
+        formatPercent(value) {
+            const number = Number(value ?? 0);
+            return String(Number(number.toFixed(2)));
+        },
+
         get discountPercent() {
-            if (this.subtotal >= 100000) return 15;
-            if (this.subtotal >= 50000) return 10;
+            const tier1Min = Number(this.settings.discount_tier_1_min ?? 50000);
+            const tier1Percent = Number(this.settings.discount_tier_1_percent ?? 10);
+            const tier2Min = Number(this.settings.discount_tier_2_min ?? 100000);
+            const tier2Percent = Number(this.settings.discount_tier_2_percent ?? 15);
+
+            if (tier2Percent > 0 && this.subtotal >= tier2Min) return tier2Percent;
+            if (tier1Percent > 0 && this.subtotal >= tier1Min) return tier1Percent;
             return 0;
         },
 
@@ -456,8 +778,12 @@ function posApp() {
             return this.subtotal * (this.discountPercent / 100);
         },
 
+        get taxPercent() {
+            return Number(this.settings.tax_percent ?? 10);
+        },
+
         get taxAmount() {
-            return (this.subtotal - this.discountAmount) * 0.10;
+            return (this.subtotal - this.discountAmount) * (this.taxPercent / 100);
         },
 
         get totalAmount() {
@@ -466,6 +792,24 @@ function posApp() {
 
         get changeAmount() {
             return this.paidAmount - this.totalAmount;
+        },
+
+        get isOnlinePayment() {
+            return this.midtransEnabled
+                && (this.paymentMethod === 'QRIS' || this.paymentMethod === 'Debit/Transfer');
+        },
+
+        get submitButtonLabel() {
+            if (this.loading) return 'Memproses Transaksi...';
+            if (this.midtransPending) return 'Selesaikan Pembayaran Dulu';
+
+            if (this.isOnlinePayment) {
+                return this.paymentMethod === 'QRIS'
+                    ? 'Bayar QRIS via Midtrans'
+                    : 'Bayar Transfer / VA via Midtrans';
+            }
+
+            return 'Place an Order (Bayar Sekarang)';
         },
 
         getItemQtyInCart(productId) {
@@ -492,6 +836,10 @@ function posApp() {
                     image: product.image
                 });
             }
+
+            if (this.paymentMethod === 'QRIS' || this.paymentMethod === 'Debit/Transfer') {
+                setTimeout(() => { this.paidAmount = this.totalAmount; }, 10);
+            }
         },
 
         updateQty(index, delta) {
@@ -505,10 +853,101 @@ function posApp() {
             } else {
                 alert('Stok maksimal hanya ' + item.stock);
             }
+
+            if (this.paymentMethod === 'QRIS' || this.paymentMethod === 'Debit/Transfer') {
+                setTimeout(() => { this.paidAmount = this.totalAmount; }, 10);
+            }
         },
 
         removeItem(index) {
             this.cart.splice(index, 1);
+            if (this.paymentMethod === 'QRIS' || this.paymentMethod === 'Debit/Transfer') {
+                setTimeout(() => { this.paidAmount = this.totalAmount; }, 10);
+            }
+        },
+
+        selectPaymentMethod(method) {
+            this.paymentMethod = method;
+            if (method === 'QRIS' || method === 'Debit/Transfer') {
+                this.paidAmount = this.totalAmount;
+            }
+        },
+
+        // Ganti mode Midtrans <-> Manual tanpa reload halaman (keranjang tetap aman).
+        async switchPaymentMode(mode) {
+            if (this.switchingMode || mode === this.paymentMode) {
+                return;
+            }
+
+            this.switchingMode = true;
+            this.modeMessage = '';
+
+            try {
+                const res = await fetch('{{ route("pos.paymentMode") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ mode: mode })
+                });
+                const data = await res.json();
+
+                if (!res.ok || !data.success) {
+                    alert(data.message || 'Gagal mengubah mode pembayaran.');
+                    return;
+                }
+
+                this.paymentMode = data.mode;
+                this.midtransEnabled = data.midtransEnabled;
+                this.modeMessage = data.message;
+
+                if (this.paymentMethod === 'QRIS' || this.paymentMethod === 'Debit/Transfer') {
+                    this.paidAmount = this.totalAmount;
+                }
+            } catch (e) {
+                alert('Terjadi kendala jaringan saat mengubah mode pembayaran.');
+            } finally {
+                this.switchingMode = false;
+            }
+        },
+
+        previewQris(event) {
+            const file = event.target.files[0];
+            if (file) {
+                this.qrisPreviewUrl = URL.createObjectURL(file);
+            }
+        },
+
+        async uploadQrisFile(event) {
+            const form = event.target;
+            const formData = new FormData(form);
+            this.uploadingQris = true;
+
+            try {
+                const res = await fetch('{{ route("pos.uploadQris") }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                });
+
+                const data = await res.json();
+                if (data.success) {
+                    this.qrisImageUrl = data.image_url;
+                    this.showQrisModal = false;
+                    alert('Gambar QRIS Toko berhasil diperbarui!');
+                } else {
+                    alert(data.message || 'Gagal mengunggah gambar QRIS.');
+                }
+            } catch (err) {
+                alert('Terjadi kendala saat mengunggah gambar QRIS.');
+            } finally {
+                this.uploadingQris = false;
+            }
         },
 
         clearCart() {
@@ -522,10 +961,142 @@ function posApp() {
             return 'Rp' + Math.round(num).toLocaleString('id-ID');
         },
 
+        async submitMidtransOrder() {
+            if (this.midtransPending) {
+                alert('Masih ada pembayaran yang menunggu. Cek status atau batalkan terlebih dahulu.');
+                return;
+            }
+
+            this.loading = true;
+
+            try {
+                const res = await fetch('{{ route("pos.midtrans.create") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        items: this.cart.map(i => ({ id: i.id, qty: i.qty })),
+                        method: this.paymentMethod,
+                        order_type: this.orderType,
+                        customer_name: this.customerName || (this.orderType === 'Dine In' ? 'Tamu Restoran' : 'Pelanggan ' + this.orderType),
+                        table_number: this.orderType === 'Dine In' ? (this.tableNumber || 'Meja 01') : '-',
+                        notes: this.orderNotes
+                    })
+                });
+
+                const data = await res.json();
+
+                if (!data.success) {
+                    alert((data.message || 'Gagal membuat pembayaran Midtrans.')
+                        + '\n\nJika Midtrans sedang bermasalah, klik "Manual (Fallback)" di panel Metode Pembayaran untuk tetap menerima pembayaran.');
+                    return;
+                }
+
+                this.midtransOrderId = data.order_id;
+                this.openSnap(data.snap_token);
+            } catch (e) {
+                alert('Terjadi kendala jaringan saat membuat pembayaran Midtrans.');
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        openSnap(token) {
+            if (!token || !window.snap || typeof window.snap.pay !== 'function') {
+                this.midtransPending = true;
+                alert('Halaman pembayaran Midtrans belum termuat. Periksa koneksi internet, lalu klik Cek Status Pembayaran.'
+                    + '\n\nAlternatif: klik "Manual (Fallback)" di panel Metode Pembayaran.');
+                return;
+            }
+
+            window.snap.pay(token, {
+                onSuccess: () => { this.checkMidtransStatus(); },
+                onPending: () => {
+                    this.midtransPending = true;
+                    this.checkMidtransStatus();
+                },
+                onError: () => {
+                    alert('Midtrans gagal memproses pembayaran. Silakan coba lagi.');
+                },
+                onClose: () => {
+                    this.midtransPending = true;
+                    this.checkMidtransStatus();
+                }
+            });
+        },
+
+        async checkMidtransStatus() {
+            if (!this.midtransOrderId || this.checkingStatus) return;
+
+            this.checkingStatus = true;
+
+            try {
+                const res = await fetch('{{ url("/kasir/midtrans") }}/' + encodeURIComponent(this.midtransOrderId) + '/status', {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+
+                if (data.success && data.paid) {
+                    this.midtransPending = false;
+                    this.midtransOrderId = null;
+                    this.lastInvoice = data.invoice;
+                    this.lastChange = data.change;
+                    this.lastTransaction = data.transaction;
+                    this.showSuccessModal = true;
+
+                    this.cart = [];
+                    this.paidAmount = 0;
+                    this.orderNotes = '';
+                    this.customerName = '';
+                    return;
+                }
+
+                if (data.success) {
+                    if (data.status === 'failed' || data.status === 'expired') {
+                        this.midtransPending = false;
+                        this.midtransOrderId = null;
+                        alert(data.message || 'Pembayaran gagal atau kedaluwarsa. Silakan buat pembayaran baru.');
+                        return;
+                    }
+
+                    this.midtransPending = true;
+                    alert(data.message || 'Pembayaran belum diterima.');
+                    return;
+                }
+
+                alert(data.message || 'Gagal mengecek status pembayaran.');
+            } catch (e) {
+                alert('Terjadi kendala jaringan saat mengecek status pembayaran.');
+            } finally {
+                this.checkingStatus = false;
+            }
+        },
+
+        resetMidtransPending() {
+            if (!confirm('Tutup pembayaran yang menunggu ini? Jika pelanggan sudah membayar, transaksi tetap tercatat saat status dicek.')) {
+                return;
+            }
+
+            this.midtransPending = false;
+            this.midtransOrderId = null;
+        },
+
         async submitOrder() {
             if (this.cart.length === 0) {
                 alert('Pilih minimal satu menu terlebih dahulu.');
                 return;
+            }
+
+            if (this.isOnlinePayment) {
+                await this.submitMidtransOrder();
+                return;
+            }
+
+            if (this.paymentMethod === 'QRIS' || this.paymentMethod === 'Debit/Transfer') {
+                this.paidAmount = this.totalAmount;
             }
 
             if (this.paidAmount < this.totalAmount) {
@@ -549,6 +1120,8 @@ function posApp() {
                         order_type: this.orderType,
                         customer_name: this.customerName || (this.orderType === 'Dine In' ? 'Tamu Restoran' : 'Pelanggan ' + this.orderType),
                         table_number: this.orderType === 'Dine In' ? (this.tableNumber || 'Meja 01') : '-',
+                        payment_method: this.paymentMethod,
+                        metode_pembayaran: this.paymentMethod,
                         notes: this.orderNotes
                     })
                 });

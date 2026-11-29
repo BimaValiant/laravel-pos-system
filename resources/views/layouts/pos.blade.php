@@ -160,6 +160,22 @@
                                 </span>
                             </a>
 
+                            <!-- Layar Dapur (KDS) -->
+                            <a href="{{ route('dapur.index') }}" 
+                               title="Layar Dapur (KDS)"
+                               class="group relative flex items-center h-11 w-full rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('dapur.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-100/80' }}">
+                                <div class="w-[52px] h-11 shrink-0 flex items-center justify-center">
+                                    <svg class="w-5 h-5 {{ request()->routeIs('dapur.*') ? 'text-white' : 'text-slate-400 group-hover:text-blue-600 transition-colors' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+                                    </svg>
+                                </div>
+                                <span class="overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 pr-3"
+                                      :class="isExpanded ? 'opacity-100 max-w-[170px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'">
+                                    Layar Dapur
+                                </span>
+                            </a>
+
                             <!-- Produk & Kategori -->
                             <a href="{{ route('products.index') }}" 
                                title="Produk & Kategori"
@@ -189,14 +205,31 @@
                                     Riwayat Transaksi
                                 </span>
                             </a>
+
+                            <!-- Profil & QRIS Toko -->
+                            <a href="{{ route('profile.edit') }}" 
+                               title="Profil & QRIS Toko"
+                               class="group relative flex items-center h-11 w-full rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('profile.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-100/80' }}">
+                                <div class="w-[52px] h-11 shrink-0 flex items-center justify-center">
+                                    <svg class="w-5 h-5 {{ request()->routeIs('profile.*') ? 'text-white' : 'text-slate-400 group-hover:text-blue-600 transition-colors' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                    </svg>
+                                </div>
+                                <span class="overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 pr-3"
+                                      :class="isExpanded ? 'opacity-100 max-w-[170px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'">
+                                    Profil & QRIS
+                                </span>
+                            </a>
                         </nav>
                     </div>
                 </div>
 
                 <!-- User Profile & Logout Bottom Section -->
                 <div class="p-2.5 border-t border-slate-100 bg-slate-50/70 overflow-hidden shrink-0 space-y-2">
-                    <!-- User Info Item -->
-                    <div class="flex items-center w-full h-11 rounded-xl">
+                    <!-- User Info Item (klik untuk buka Profil & QRIS) -->
+                    <a href="{{ route('profile.edit') }}"
+                       title="Buka Profil & QRIS Toko"
+                       class="flex items-center w-full h-11 rounded-xl hover:bg-slate-100 transition">
                         <!-- Avatar Box (fixed 52px slot so it centers exactly at 36px) -->
                         <div class="w-[52px] h-11 shrink-0 flex items-center justify-center">
                             <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm border-2 border-white shadow-sm"
@@ -213,7 +246,7 @@
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online
                             </span>
                         </div>
-                    </div>
+                    </a>
 
                     <!-- Logout Button -->
                     <form method="POST" action="{{ route('logout') }}" class="w-full">
@@ -257,18 +290,6 @@
                         <span class="text-slate-400">|</span>
                         <span>Kasir Aktif</span>
                     </div>
-
-                    <!-- Quick Nav Buttons (Matching Image 2/3 Header) -->
-                    <div class="hidden md:flex items-center gap-1.5 ml-3">
-                        <a href="{{ route('pos.index') }}" 
-                           class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors {{ request()->routeIs('pos.*') ? 'bg-blue-50 text-blue-600 border border-blue-200/60' : 'text-slate-600 hover:bg-slate-100' }}">
-                            + POS Transaksi
-                        </a>
-                        <a href="{{ route('transactions.index') }}" 
-                           class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors {{ request()->routeIs('transactions.*') ? 'bg-blue-50 text-blue-600 border border-blue-200/60' : 'text-slate-600 hover:bg-slate-100' }}">
-                            Riwayat Pesanan
-                        </a>
-                    </div>
                 </div>
 
                 <!-- Right Header Actions -->
@@ -281,16 +302,18 @@
                         <span id="liveTimeText">Memuat waktu...</span>
                     </div>
 
-                    <!-- Kasir Profile Pill -->
-                    <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
+                    <!-- Kasir Profile Pill (klik untuk buka Profil & QRIS) -->
+                    <a href="{{ route('profile.edit') }}"
+                       title="Buka Profil & QRIS Toko"
+                       class="flex items-center gap-2 pl-2 pr-1 py-1 border-l border-slate-200 rounded-lg hover:bg-slate-50 transition">
                         <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-sm">
                             {{ strtoupper(substr(Auth::user()->name ?? 'K', 0, 1)) }}
                         </div>
                         <div class="hidden sm:block text-left">
                             <p class="text-xs font-bold text-slate-800 leading-tight">{{ Auth::user()->name ?? 'Kasir' }}</p>
-                            <p class="text-[10px] text-slate-400">Kasir</p>
+                            <p class="text-[10px] text-slate-400">Profil & QRIS</p>
                         </div>
-                    </div>
+                    </a>
                 </div>
             </header>
 

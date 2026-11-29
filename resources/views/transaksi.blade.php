@@ -114,7 +114,6 @@
         </button>
         <button @click="statusFilter = 'Take Away'"                 :class="statusFilter === 'Take Away' ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/20' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'"                 class="px-4 py-2 rounded-xl font-bold transition whitespace-nowrap">            Take Away ({{ $transactions->where('order_type', 'Take Away')->count() }})
         </button>
-        </button>
         <button @click="statusFilter = 'Completed'"                 :class="statusFilter === 'Completed' ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/20' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'"                 class="px-4 py-2 rounded-xl font-bold transition whitespace-nowrap">            Completed ({{ $completedCount }})
         </button>
     </div>
@@ -199,8 +198,19 @@
                 </div>
                 <!-- Footer Card: Billed Badge + Status Badge (Image 2 style) -->
                 <div class="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between">
-                    <span class="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-emerald-50 text-emerald-600 border border-emerald-200">                        Billed
-                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-emerald-50 text-emerald-600 border border-emerald-200">
+                            Billed
+                        </span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                              :class="{
+                                  'bg-emerald-100 text-emerald-800': (item.metode_pembayaran || item.payment_method) === 'Tunai' || (item.metode_pembayaran || item.payment_method) === 'Cash',
+                                  'bg-blue-100 text-blue-800': (item.metode_pembayaran || item.payment_method) === 'QRIS',
+                                  'bg-purple-100 text-purple-800': (item.metode_pembayaran || item.payment_method) === 'Debit/Transfer' || (item.metode_pembayaran || item.payment_method) === 'Transfer'
+                              }"
+                              x-text="item.metode_pembayaran || item.payment_method || 'Tunai'">
+                        </span>
+                    </div>
                     <button @click="openReceipt(item)"                             class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 border border-slate-200 flex items-center gap-1.5 transition">
                         <span x-text="'Rp' + Number(item.total_amount).toLocaleString('id-ID')"></span>
                         <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -223,6 +233,7 @@
                         <th class="p-4">Tipe Pesanan</th>
                         <th class="p-4">Kasir</th>
                         <th class="p-4">Total Tagihan</th>
+                        <th class="p-4">Metode Bayar</th>
                         <th class="p-4">Status</th>
                         <th class="p-4 text-center">Aksi</th>
                     </tr>
@@ -241,6 +252,16 @@
                             </td>
                             <td class="p-4 text-slate-600" x-text="item.user ? item.user.name : 'Kasir'"></td>
                             <td class="p-4 font-bold text-slate-900" x-text="'Rp' + Number(item.total_amount).toLocaleString('id-ID')"></td>
+                            <td class="p-4">
+                                <span class="px-2.5 py-1 rounded-md text-[11px] font-bold"
+                                      :class="{
+                                          'bg-emerald-50 text-emerald-700 border border-emerald-200': (item.metode_pembayaran || item.payment_method) === 'Tunai' || (item.metode_pembayaran || item.payment_method) === 'Cash',
+                                          'bg-blue-50 text-blue-700 border border-blue-200': (item.metode_pembayaran || item.payment_method) === 'QRIS',
+                                          'bg-purple-50 text-purple-700 border border-purple-200': (item.metode_pembayaran || item.payment_method) === 'Debit/Transfer' || (item.metode_pembayaran || item.payment_method) === 'Transfer'
+                                      }"
+                                      x-text="item.metode_pembayaran || item.payment_method || 'Tunai'">
+                                </span>
+                            </td>
                             <td class="p-4">
                                 <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">                                    Lunas
                                 </span>
@@ -285,8 +306,8 @@
                 <!-- Struk Header -->
                 <div class="text-center border-b border-dashed border-slate-300 pb-3">
                     <h2 class="text-base font-extrabold text-slate-900 tracking-wider">Pavillon Noir POS</h2>
-                    <p class="text-[11px] text-slate-500 mt-0.5">Jl. Bima Valiant No 67, Ngawi Timur</p>
-                    <p class="text-[11px] text-slate-500">Telp: 085725917879</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">{{ config('pos.store.address') }}</p>
+                    <p class="text-[11px] text-slate-500">Telp: {{ config('pos.store.phone') }}</p>
                 </div>
                 <!-- Info Invoice -->
                 <div class="border-b border-dashed border-slate-300 pb-3 space-y-1 text-[11px]">
@@ -309,6 +330,10 @@
                     <div class="flex justify-between">
                         <span class="text-slate-500">Pelanggan:</span>
                         <span x-text="activeReceipt ? (activeReceipt.customer_name || 'Tamu Umum') : ''"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Metode Bayar:</span>
+                        <span class="font-bold text-slate-800" x-text="activeReceipt ? (activeReceipt.metode_pembayaran || activeReceipt.payment_method || 'Tunai') : 'Tunai'"></span>
                     </div>
                     <template x-if="activeReceipt && activeReceipt.notes">
                         <div class="pt-1 text-[11px]">
@@ -344,7 +369,7 @@
                         <span x-text="'- Rp' + Number(activeReceipt ? activeReceipt.discount : 0).toLocaleString('id-ID')"></span>
                     </div>
                     <div class="flex justify-between text-slate-600">
-                        <span>PB1 / Pajak (10%)</span>
+                        <span x-text="'PB1 / Pajak (' + formatPercent(activeReceipt && activeReceipt.tax_percent !== null ? activeReceipt.tax_percent : settings.tax_percent) + '%)'"></span>
                         <span x-text="'Rp' + Number(activeReceipt ? activeReceipt.tax : 0).toLocaleString('id-ID')"></span>
                     </div>
                     <div class="flex justify-between text-sm font-extrabold text-slate-900 pt-1 border-t border-slate-200">
@@ -352,7 +377,7 @@
                         <span x-text="'Rp' + Number(activeReceipt ? activeReceipt.total_amount : 0).toLocaleString('id-ID')"></span>
                     </div>
                     <div class="flex justify-between text-slate-600 pt-1">
-                        <span>Bayar (<span x-text="activeReceipt ? activeReceipt.payment_method || 'Tunai' : 'Tunai'"></span>)</span>
+                        <span>Bayar (<span x-text="activeReceipt ? (activeReceipt.metode_pembayaran || activeReceipt.payment_method || 'Tunai') : 'Tunai'"></span>)</span>
                         <span x-text="'Rp' + Number(activeReceipt ? activeReceipt.paid_amount : 0).toLocaleString('id-ID')"></span>
                     </div>
                     <div class="flex justify-between font-bold text-slate-800">
@@ -386,6 +411,7 @@ const RESTO_TIMEZONE = @json(config('app.local_timezone', 'Asia/Jakarta'));
 function orderHistory() {
     return {
         transactions: @json($transactions),
+        settings: @json($settings),
         viewMode: 'grid',
         statusFilter: 'all',
         searchQuery: '',
@@ -419,6 +445,10 @@ function orderHistory() {
 
         printReceipt() {
             printReceiptElement('receiptPrintArea');
+        },
+
+        formatPercent(value) {
+            return String(Number(Number(value ?? 0).toFixed(2)));
         },
 
         formatReceiptDate(dateStr) {

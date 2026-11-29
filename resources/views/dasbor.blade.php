@@ -2,6 +2,7 @@
 
 @section('content')
 @php
+    $formatPercent = fn ($value): string => rtrim(rtrim(number_format((float) $value, 2, ',', '.'), '0'), ',.');
     $periods = [
         'today' => 'Hari Ini',
         '7days' => '7 Hari Terakhir',
@@ -317,16 +318,16 @@
                 </div>
                 <div class="mt-4 pt-4 border-t border-white/20 space-y-2 text-xs text-blue-50">
                     <div class="flex justify-between">
-                        <span>Belanja &ge; Rp50.000</span>
-                        <span class="font-bold text-white bg-white/20 px-2 py-0.5 rounded">Diskon 10%</span>
+                        <span>Belanja &ge; Rp{{ number_format($settings['discount_tier_1_min'], 0, ',', '.') }}</span>
+                        <span class="font-bold text-white bg-white/20 px-2 py-0.5 rounded">Diskon {{ $formatPercent($settings['discount_tier_1_percent']) }}%</span>
                     </div>
                     <div class="flex justify-between">
-                        <span>Belanja &ge; Rp100.000</span>
-                        <span class="font-bold text-white bg-white/20 px-2 py-0.5 rounded">Diskon 15%</span>
+                        <span>Belanja &ge; Rp{{ number_format($settings['discount_tier_2_min'], 0, ',', '.') }}</span>
+                        <span class="font-bold text-white bg-white/20 px-2 py-0.5 rounded">Diskon {{ $formatPercent($settings['discount_tier_2_percent']) }}%</span>
                     </div>
                     <div class="flex justify-between">
                         <span>Pajak Restoran</span>
-                        <span class="font-bold text-white bg-white/20 px-2 py-0.5 rounded">PPN 10%</span>
+                        <span class="font-bold text-white bg-white/20 px-2 py-0.5 rounded">PPN {{ $formatPercent($settings['tax_percent']) }}%</span>
                     </div>
                 </div>
             </div>

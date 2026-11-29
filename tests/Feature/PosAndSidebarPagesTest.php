@@ -35,6 +35,17 @@ class PosAndSidebarPagesTest extends TestCase
         $response->assertSee('Ordered Menus');
     }
 
+    public function test_authenticated_user_can_access_layar_dapur()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get('/dapur');
+
+        $response->assertStatus(200);
+        $response->assertSee('Layar Dapur');
+        $response->assertSee('Menunggu');
+    }
+
     public function test_authenticated_user_can_access_produk_dan_kategori()
     {
         $user = User::factory()->create();

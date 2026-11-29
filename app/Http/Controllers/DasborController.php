@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Transaction;
+use App\Services\PosSettingService;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -33,8 +34,9 @@ class DasborController extends Controller
      *
      * @return View
      */
-    public function index(Request $request): View
+    public function index(Request $request, PosSettingService $posSettings): View
     {
+        $settings = $posSettings->all();
         $period = (string) $request->query('period', 'today');
 
         if (! array_key_exists($period, self::PERIODS)) {
@@ -78,7 +80,8 @@ class DasborController extends Controller
             'lowStockProducts',
             'recentTransactions',
             'totalCategories',
-            'totalRevenue'
+            'totalRevenue',
+            'settings'
         ));
     }
 

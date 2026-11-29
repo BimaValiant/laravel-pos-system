@@ -2,6 +2,9 @@
 /public/build
 /public/hot
 /public/storage
+# QRIS asli diunggah lewat halaman profil dan disimpan lokal.
+# Jangan ikut Commit ke repository public; yang di-commit cukup placeholder-nya.
+/public/images/qris.png
 /storage/*.key
 /vendor
 .env

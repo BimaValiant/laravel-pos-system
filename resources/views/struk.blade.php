@@ -1,6 +1,11 @@
 @extends('layouts.pos', ['title' => 'Struk #' . $transaction->invoice_number])
 
 @section('content')
+@php
+    $formatPercent = fn ($value): string => rtrim(rtrim(number_format((float) $value, 2, ',', '.'), '0'), ',.');
+    $taxPercent = $transaction->tax_percent ?? $settings['tax_percent'];
+    $discountPercent = $transaction->discount_percent;
+@endphp
 <div class="max-w-xl mx-auto py-6">
     <div class="mb-4 flex items-center justify-between no-print">
         <a href="{{ route('transactions.index') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:underline">
@@ -18,8 +23,8 @@
     <div id="receiptPrintArea" class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-md font-mono text-xs text-slate-800 space-y-4">
         <div class="text-center border-b border-dashed border-slate-300 pb-4">
             <h1 class="text-lg font-extrabold text-slate-900 tracking-wider">Pavillon Noir POS</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Jl. Bima Valiant No 67, Ngawi Timur</p>
-            <p class="text-xs text-slate-500">Telp: 085725917879</p>
+            <p class="text-xs text-slate-500 mt-0.5">{{ config('pos.store.address') }}</p>
+            <p class="text-xs text-slate-500">Telp: {{ config('pos.store.phone') }}</p>
         </div>
 
         <div class="border-b border-dashed border-slate-300 pb-3 space-y-1.5 text-xs">
@@ -42,6 +47,10 @@
             <div class="flex justify-between">
                 <span class="text-slate-500">Pelanggan:</span>
                 <span>{{ $transaction->customer_name ?? 'Tamu Umum' }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-slate-500">Metode Bayar:</span>
+                <span class="font-bold text-slate-900">{{ $transaction->metode_pembayaran ?? $transaction->payment_method ?? 'Tunai' }}</span>
             </div>
             @if($transaction->notes)
                 <div class="pt-1 text-xs">
@@ -72,12 +81,12 @@
             </div>
             @if($transaction->discount > 0)
                 <div class="flex justify-between text-emerald-600 font-bold">
-                    <span>Diskon</span>
+                    <span>Diskon{{ $discountPercent !== null ? ' (' . $formatPercent($discountPercent) . '%)' : '' }}</span>
                     <span>- Rp{{ number_format($transaction->discount, 0, ',', '.') }}</span>
                 </div>
             @endif
             <div class="flex justify-between text-slate-600">
-                <span>PB1 / Pajak (10%)</span>
+                <span>PB1 / Pajak ({{ $formatPercent($taxPercent) }}%)</span>
                 <span>Rp{{ number_format($transaction->tax, 0, ',', '.') }}</span>
             </div>
             <div class="flex justify-between text-sm font-extrabold text-slate-900 pt-1.5 border-t border-slate-200">
@@ -85,7 +94,7 @@
                 <span>Rp{{ number_format($transaction->total_amount, 0, ',', '.') }}</span>
             </div>
             <div class="flex justify-between text-slate-600 pt-1">
-                <span>Bayar ({{ $transaction->payment_method ?? 'Tunai' }})</span>
+                <span>Bayar ({{ $transaction->metode_pembayaran ?? $transaction->payment_method ?? 'Tunai' }})</span>
                 <span>Rp{{ number_format($transaction->paid_amount, 0, ',', '.') }}</span>
             </div>
             <div class="flex justify-between font-bold text-slate-800">

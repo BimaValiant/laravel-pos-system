@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Transaction;
+use App\Services\PosSettingService;
 use Illuminate\View\View;
 
 /**
@@ -15,8 +16,9 @@ class TransaksiController extends Controller
      *
      * @return View
      */
-    public function index(): View
+    public function index(PosSettingService $posSettings): View
     {
+        $settings = $posSettings->all();
         $transactions = Transaction::with(['user', 'details.product'])->latest()->get();
 
         $timezone = config('app.local_timezone', 'Asia/Jakarta');
@@ -37,7 +39,8 @@ class TransaksiController extends Controller
             'totalRevenue',
             'todayRevenue',
             'completedCount',
-            'pendingCount'
+            'pendingCount',
+            'settings'
         ));
     }
 
@@ -47,14 +50,15 @@ class TransaksiController extends Controller
      * @param Transaction $transaction
      * @return View|\Illuminate\Http\JsonResponse
      */
-    public function show(Transaction $transaction)
+    public function show(Transaction $transaction, PosSettingService $posSettings)
     {
         $transaction->load(['user', 'details.product']);
+        $settings = $posSettings->all();
 
         if (request()->wantsJson() || request()->ajax()) {
             return response()->json($transaction);
         }
 
-        return view('struk', compact('transaction'));
+        return view('struk', compact('transaction', 'settings'));
     }
 }

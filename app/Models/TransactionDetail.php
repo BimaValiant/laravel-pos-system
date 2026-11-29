@@ -21,6 +21,12 @@ class TransactionDetail extends Model
         'subtotal',
     ];
 
+    protected $casts = [
+        'qty' => 'integer',
+        'price' => 'float',
+        'subtotal' => 'float',
+    ];
+
     /**
      * Relasi detail transaksi merujuk ke satu produk.
      *
