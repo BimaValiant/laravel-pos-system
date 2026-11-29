@@ -29,7 +29,12 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(RouteServiceProvider::HOME);
+        $home = match ($request->user()?->role) {
+            \App\Models\User::ROLE_DAPUR => route('dapur.index'),
+            default => RouteServiceProvider::HOME,
+        };
+
+        return redirect()->intended($home);
     }
 
     /**

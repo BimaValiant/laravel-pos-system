@@ -15,10 +15,29 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $user = User::firstOrCreate(
+        User::updateOrCreate(
+            ['email' => 'admin@pavillonnoir.com'],
+            [
+                'name' => 'Admin Pavillon',
+                'role' => User::ROLE_ADMIN,
+                'password' => Hash::make('password'),
+            ]
+        );
+
+        User::updateOrCreate(
             ['email' => 'kasir@pavillonnoir.com'],
             [
-                'name' => 'Kasir Restoran',
+                'name' => 'Kasir Pavillon',
+                'role' => User::ROLE_KASIR,
+                'password' => Hash::make('password'),
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'dapur@pavillonnoir.com'],
+            [
+                'name' => 'Dapur Pavillon',
+                'role' => User::ROLE_DAPUR,
                 'password' => Hash::make('password'),
             ]
         );

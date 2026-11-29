@@ -17,9 +17,14 @@ class User extends Authenticatable
      *
      * @var array<int, string>
      */
+    public const ROLE_ADMIN = 'admin';
+    public const ROLE_KASIR = 'kasir';
+    public const ROLE_DAPUR = 'dapur';
+
     protected $fillable = [
         'name',
         'email',
+        'role',
         'password',
     ];
 
@@ -41,4 +46,34 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
     ];
+
+    public function shifts()
+    {
+        return $this->hasMany(Shift::class);
+    }
+
+    public function openShift()
+    {
+        return $this->hasOne(Shift::class)->whereNull('closed_at')->latestOfMany('opened_at');
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isKasir(): bool
+    {
+        return $this->role === self::ROLE_KASIR;
+    }
+
+    public function isDapur(): bool
+    {
+        return $this->role === self::ROLE_DAPUR;
+    }
+
+    public function hasRole(string ...$roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
 }

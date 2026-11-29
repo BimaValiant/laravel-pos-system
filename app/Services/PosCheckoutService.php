@@ -132,9 +132,16 @@ class PosCheckoutService
             $customerName = $customerName ?: 'Tamu Restoran';
             $tableNumber = $tableNumber ?: ($orderType === 'Take Away' ? 'Take Away' : 'Meja 01');
 
+            $activeShiftId = \App\Models\Shift::query()
+                ->where('user_id', $userId)
+                ->whereNull('closed_at')
+                ->latest('opened_at')
+                ->value('id');
+
             $transaction = Transaction::create([
                 'invoice_number' => $this->generateInvoiceNumber(),
                 'user_id' => $userId,
+                'shift_id' => $activeShiftId,
                 'order_type' => $orderType,
                 'customer_name' => $customerName,
                 'table_number' => $tableNumber,

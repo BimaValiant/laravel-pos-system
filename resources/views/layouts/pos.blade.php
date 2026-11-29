@@ -130,6 +130,7 @@
                         </div>
 
                         <nav class="space-y-1.5">
+                            @if(auth()->user()->hasRole('admin','kasir'))
                             <!-- Dashboard -->
                             <a href="{{ route('dashboard') }}" 
                                title="Dashboard"
@@ -160,6 +161,23 @@
                                 </span>
                             </a>
 
+                            <!-- Shift Kasir -->
+                            <a href="{{ route('shift.index') }}" 
+                               title="Shift Kasir"
+                               class="group relative flex items-center h-11 w-full rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('shift.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-100/80' }}">
+                                <div class="w-[52px] h-11 shrink-0 flex items-center justify-center">
+                                    <svg class="w-5 h-5 {{ request()->routeIs('shift.*') ? 'text-white' : 'text-slate-400 group-hover:text-blue-600 transition-colors' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                                <span class="overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 pr-3"
+                                      :class="isExpanded ? 'opacity-100 max-w-[170px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'">
+                                    Shift Kasir
+                                </span>
+                            </a>
+                            @endif
+
+                            @if(auth()->user()->hasRole('admin','kasir','dapur'))
                             <!-- Layar Dapur (KDS) -->
                             <a href="{{ route('dapur.index') }}" 
                                title="Layar Dapur (KDS)"
@@ -175,7 +193,9 @@
                                     Layar Dapur
                                 </span>
                             </a>
+                            @endif
 
+                            @if(auth()->user()->isAdmin())
                             <!-- Produk & Kategori -->
                             <a href="{{ route('products.index') }}" 
                                title="Produk & Kategori"
@@ -190,7 +210,9 @@
                                     Produk & Kategori
                                 </span>
                             </a>
+                            @endif
 
+                            @if(auth()->user()->hasRole('admin','kasir'))
                             <!-- Riwayat Transaksi -->
                             <a href="{{ route('transactions.index') }}" 
                                title="Riwayat Transaksi"
@@ -205,10 +227,11 @@
                                     Riwayat Transaksi
                                 </span>
                             </a>
+                            @endif
 
-                            <!-- Profil & QRIS Toko -->
+                            <!-- Profil -->
                             <a href="{{ route('profile.edit') }}" 
-                               title="Profil & QRIS Toko"
+                               title="Profil"
                                class="group relative flex items-center h-11 w-full rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('profile.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-100/80' }}">
                                 <div class="w-[52px] h-11 shrink-0 flex items-center justify-center">
                                     <svg class="w-5 h-5 {{ request()->routeIs('profile.*') ? 'text-white' : 'text-slate-400 group-hover:text-blue-600 transition-colors' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -217,7 +240,7 @@
                                 </div>
                                 <span class="overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 pr-3"
                                       :class="isExpanded ? 'opacity-100 max-w-[170px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'">
-                                    Profil & QRIS
+                                    Profil
                                 </span>
                             </a>
                         </nav>
@@ -288,7 +311,7 @@
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span class="font-bold text-slate-900">Pavillon Noir Outlet Pusat</span>
                         <span class="text-slate-400">|</span>
-                        <span>Kasir Aktif</span>
+                        <span>{{ ucfirst(auth()->user()->role ?? 'kasir') }}</span>
                     </div>
                 </div>
 
@@ -302,16 +325,16 @@
                         <span id="liveTimeText">Memuat waktu...</span>
                     </div>
 
-                    <!-- Kasir Profile Pill (klik untuk buka Profil & QRIS) -->
+                    <!-- Profile Pill -->
                     <a href="{{ route('profile.edit') }}"
-                       title="Buka Profil & QRIS Toko"
+                       title="Buka Profil"
                        class="flex items-center gap-2 pl-2 pr-1 py-1 border-l border-slate-200 rounded-lg hover:bg-slate-50 transition">
                         <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-sm">
                             {{ strtoupper(substr(Auth::user()->name ?? 'K', 0, 1)) }}
                         </div>
                         <div class="hidden sm:block text-left">
-                            <p class="text-xs font-bold text-slate-800 leading-tight">{{ Auth::user()->name ?? 'Kasir' }}</p>
-                            <p class="text-[10px] text-slate-400">Profil & QRIS</p>
+                            <p class="text-xs font-bold text-slate-800 leading-tight">{{ Auth::user()->name ?? 'User' }}</p>
+                            <p class="text-[10px] text-slate-400">{{ ucfirst(auth()->user()->role ?? 'kasir') }}</p>
                         </div>
                     </a>
                 </div>

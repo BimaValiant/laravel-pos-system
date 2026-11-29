@@ -1,13 +1,5 @@
 <x-guest-layout>
-    <div x-data="{
-            show: false,
-            submitting: false,
-            isiDemo() {
-                this.$refs.email.value = 'kasir@pavillonnoir.com';
-                this.$refs.password.value = 'password';
-                this.$refs.email.focus();
-            }
-         }">
+    <div x-data="{ show: false, submitting: false }">
 
         <div class="mb-6">
             <h1 class="text-[22px] font-bold tracking-tight text-slate-900">
@@ -112,18 +104,11 @@
         @endif
 
         @if (app()->environment('local'))
-            <div class="mt-5 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
-                <p class="font-mono text-[10.5px] text-slate-500">
-                    kasir@pavillonnoir.com
-                    <span class="mx-0.5 text-slate-300">/</span>
-                    password
-                </p>
-
-                <button type="button"
-                        x-on:click="isiDemo()"
-                        class="shrink-0 text-[10.5px] font-semibold text-blue-600 transition hover:text-blue-700">
-                    Isi otomatis
-                </button>
+            <div class="mt-5 rounded-xl bg-slate-50 px-3 py-2.5 text-[10.5px] text-slate-500">
+                <p class="font-semibold text-slate-600">Akun demo (local):</p>
+                <p class="mt-1 font-mono">admin@pavillonnoir.com / password</p>
+                <p class="font-mono">kasir@pavillonnoir.com / password</p>
+                <p class="font-mono">dapur@pavillonnoir.com / password</p>
             </div>
         @endif
     </div>

@@ -110,6 +110,7 @@
         </div>
 
         <div class="space-y-5 xl:col-span-7">
+            @if(auth()->user()->isAdmin())
             @include('profile.partials.update-settings-form', ['settings' => $settings, 'formatPercent' => $formatPercent])
             @include('profile.partials.update-qris-form')
 
@@ -191,6 +192,12 @@
                     </a>
                 </div>
             </section>
+            @else
+            <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm text-sm text-slate-600">
+                <h2 class="text-base font-bold text-slate-900">Akses Terbatas</h2>
+                <p class="mt-2">Pengaturan pajak, diskon, QRIS, dan mode pembayaran hanya dapat diubah oleh admin. Hubungi admin bila ada perubahan aturan toko.</p>
+            </section>
+            @endif
         </div>
     </div>
 
