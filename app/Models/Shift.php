@@ -41,6 +41,11 @@ class Shift extends Model
         return $this->hasMany(Transaction::class);
     }
 
+    public function cashMovements(): HasMany
+    {
+        return $this->hasMany(ShiftCashMovement::class);
+    }
+
     public function isOpen(): bool
     {
         return $this->closed_at === null;
@@ -48,7 +53,7 @@ class Shift extends Model
 
     /**
      * Ringkasan kas untuk shift ini.
-     * Uang tunai sistem = modal awal + total pembayaran Tunai.
+     * Uang tunai sistem = modal awal + penjualan tunai + kas masuk - kas keluar.
      */
     public function cashSummary(): array
     {
@@ -60,12 +65,17 @@ class Shift extends Model
             ->where('metode_pembayaran', '!=', 'Tunai')
             ->sum('total_amount');
 
+        $cashIn = (float) $this->cashMovements()->where('type', 'in')->sum('amount');
+        $cashOut = (float) $this->cashMovements()->where('type', 'out')->sum('amount');
+
         $totalSales = $cashSales + $nonCashSales;
-        $expectedCash = (float) $this->opening_cash + $cashSales;
+        $expectedCash = (float) $this->opening_cash + $cashSales + $cashIn - $cashOut;
 
         return [
             'cash_sales' => $cashSales,
             'non_cash_sales' => $nonCashSales,
+            'cash_in' => $cashIn,
+            'cash_out' => $cashOut,
             'total_sales' => $totalSales,
             'transaction_count' => $this->transactions()->count(),
             'expected_cash' => $expectedCash,

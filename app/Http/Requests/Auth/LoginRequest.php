@@ -49,6 +49,13 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if (! $this->user()?->isActive()) {
+            Auth::logout();
+            throw ValidationException::withMessages([
+                'email' => 'Akun Anda nonaktif. Hubungi admin.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

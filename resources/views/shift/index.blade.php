@@ -8,15 +8,22 @@
             <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">Shift Kasir</h1>
             <p class="mt-1 text-sm text-slate-500">Buka shift sebelum transaksi, lalu tutup kas dengan perhitungan uang fisik.</p>
         </div>
-        @if($openShift)
-            <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
-                <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Shift Aktif
-            </span>
-        @else
-            <span class="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 ring-1 ring-amber-200">
-                <span class="h-2 w-2 rounded-full bg-amber-500"></span> Belum Ada Shift Aktif
-            </span>
-        @endif
+        <div class="flex items-center gap-2">
+            <a href="{{ route('shift.export') }}"
+               class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Export Shift (CSV)
+            </a>
+            @if($openShift)
+                <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Shift Aktif
+                </span>
+            @else
+                <span class="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 ring-1 ring-amber-200">
+                    <span class="h-2 w-2 rounded-full bg-amber-500"></span> Belum Ada Shift Aktif
+                </span>
+            @endif
+        </div>
     </div>
 
     @if (session('status'))
@@ -46,7 +53,7 @@
                         </div>
                     </div>
 
-                    <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         <div class="rounded-xl bg-slate-50 p-4">
                             <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Modal Awal</p>
                             <p class="mt-1 text-lg font-extrabold text-slate-900">Rp{{ number_format($openShift->opening_cash, 0, ',', '.') }}</p>
@@ -59,6 +66,14 @@
                             <p class="text-[11px] font-bold uppercase tracking-wide text-violet-600">Non-Tunai</p>
                             <p class="mt-1 text-lg font-extrabold text-violet-700">Rp{{ number_format($summary['non_cash_sales'], 0, ',', '.') }}</p>
                         </div>
+                        <div class="rounded-xl bg-teal-50 p-4">
+                            <p class="text-[11px] font-bold uppercase tracking-wide text-teal-600">Kas Masuk</p>
+                            <p class="mt-1 text-lg font-extrabold text-teal-700">Rp{{ number_format($summary['cash_in'], 0, ',', '.') }}</p>
+                        </div>
+                        <div class="rounded-xl bg-orange-50 p-4">
+                            <p class="text-[11px] font-bold uppercase tracking-wide text-orange-600">Kas Keluar</p>
+                            <p class="mt-1 text-lg font-extrabold text-orange-700">Rp{{ number_format($summary['cash_out'], 0, ',', '.') }}</p>
+                        </div>
                         <div class="rounded-xl bg-emerald-50 p-4">
                             <p class="text-[11px] font-bold uppercase tracking-wide text-emerald-600">Kas Diharapkan</p>
                             <p class="mt-1 text-lg font-extrabold text-emerald-700">Rp{{ number_format($summary['expected_cash'], 0, ',', '.') }}</p>
@@ -68,6 +83,50 @@
                     <div class="mt-4 flex flex-wrap gap-3 text-sm text-slate-600">
                         <span class="rounded-lg bg-slate-100 px-3 py-1.5 font-medium">Total transaksi: <b class="text-slate-900">{{ $summary['transaction_count'] }}</b></span>
                         <span class="rounded-lg bg-slate-100 px-3 py-1.5 font-medium">Total omset: <b class="text-slate-900">Rp{{ number_format($summary['total_sales'], 0, ',', '.') }}</b></span>
+                    </div>
+                </section>
+
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h2 class="text-lg font-bold text-slate-900">Kas Masuk / Keluar</h2>
+                    <p class="mt-1 text-sm text-slate-500">Catat ambil uang dari brankas atau setor uang ke brankas selama shift.</p>
+
+                    <form method="POST" action="{{ route('shift.movement', $openShift) }}" class="mt-4 grid gap-3 sm:grid-cols-4">
+                        @csrf
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-slate-700">Jenis</label>
+                            <select name="type" required class="w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                <option value="in">Kas Masuk (dari brankas)</option>
+                                <option value="out">Kas Keluar (setor brankas)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-bold text-slate-700">Nominal (Rp)</label>
+                            <input type="number" name="amount" min="1" step="1" required class="w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" placeholder="50000">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="mb-1.5 block text-xs font-bold text-slate-700">Catatan</label>
+                            <div class="flex gap-2">
+                                <input type="text" name="note" maxlength="500" class="w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" placeholder="Contoh: tambah uang kembalian">
+                                <button type="submit" class="shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">Catat</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="mt-4 space-y-2">
+                        @forelse($openShift->cashMovements->sortByDesc('created_at')->take(10) as $mv)
+                            <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                                <div class="min-w-0">
+                                    <p class="font-semibold {{ $mv->type === 'in' ? 'text-teal-700' : 'text-orange-700' }}">
+                                        {{ $mv->type === 'in' ? '+ Kas Masuk' : '- Kas Keluar' }}
+                                        <span class="text-slate-900">Rp{{ number_format($mv->amount, 0, ',', '.') }}</span>
+                                    </p>
+                                    <p class="truncate text-xs text-slate-500">{{ $mv->note ?: 'Tanpa catatan' }} · {{ $mv->created_at?->timezone(config('app.local_timezone', 'Asia/Jakarta'))->format('H:i') }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-full px-2 py-1 text-[10px] font-bold {{ $mv->type === 'in' ? 'bg-teal-50 text-teal-700' : 'bg-orange-50 text-orange-700' }}">{{ $mv->type === 'in' ? 'IN' : 'OUT' }}</span>
+                            </div>
+                        @empty
+                            <p class="text-sm text-slate-500">Belum ada pergerakan kas.</p>
+                        @endforelse
                     </div>
                 </section>
 
